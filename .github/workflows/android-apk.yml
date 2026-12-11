@@ -1,0 +1,48 @@
+name: Construir APK Android
+
+on:
+  push:
+    paths:
+      - '.github/workflows/android-apk.yml'
+      - '*.zip'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Descomprimir proyecto
+        run: |
+          mkdir proyecto
+          unzip -q *.zip -d proyecto
+          find proyecto -type f -name settings.gradle.kts -o -name settings.gradle
+
+      - name: Compilar APK
+        run: |
+          PROJECT_DIR=$(dirname "$(find proyecto -type f \( -name settings.gradle.kts -o -name settings.gradle \) | head -n 1)")
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+
+      - name: Publicar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Marcador-Escoba-APK
+          path: proyecto/**/app/build/outputs/apk/debug/*.apk
